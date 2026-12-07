@@ -187,7 +187,8 @@
       box.appendChild(tile('Якість команди', fmt(d.team.quality) + '%', qClass(d.team.quality), 'без помилок · поріг 96% → ціль 98%'));
     }
     box.appendChild(tile('Закрито за місяць', fmt(d.team.closed), '', fmt(d.team.hours) + ' планових годин'));
-    box.appendChild(tile('Зараз у роботі', fmt(d.team.openN), '', 'незакритих задач на кінець періоду'));
+    var openH = Math.round(d.people.reduce(function (a, p) { return a + (p.openHours || 0); }, 0) * 10) / 10;
+    box.appendChild(tile('Зараз у роботі', fmt(d.team.openN) + ' · ' + fmt(openH) + ' год', '', 'незакритих задач і їх планових годин на кінець періоду'));
   }
 
   function drawCards(d) {
@@ -232,7 +233,7 @@
       line('Закрито', fmt(p.closed) + ' задач · ' + fmt(p.hours) + ' год');
       line('Темп', fmt(p.pace) + ' год/день');
       if (p.paceNeed >= 7) line('Треба до норми', fmt(p.paceNeed) + ' год/день');
-      line('У роботі', fmt(p.openN) + ' задач');
+      line('У роботі', fmt(p.openN) + ' задач · ' + fmt(p.openHours) + ' год');
       c.appendChild(rows);
       box.appendChild(c);
     });
