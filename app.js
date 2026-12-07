@@ -78,6 +78,31 @@
     return true;
   }
 
+  // ---------- завантаження вивантаження ----------
+  function cred() { try { return sessionStorage.getItem('kpi_cred'); } catch (e) { return null; } }
+
+  function upload(file) {
+    var st = $('upState');
+    if (!file) return;
+    if (!/\.(xls|xlsx)$/i.test(file.name)) { st.textContent = 'Потрібен файл .xls або .xlsx'; return; }
+    st.textContent = 'Рахую…';
+    var fr = new FileReader();
+    fr.onload = function () {
+      var b64 = String(fr.result).split(',')[1] || '';
+      fetch('/api/upload', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: cred(), name: file.name, file: b64 })
+      }).then(function (r) {
+        return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+      }).then(function (res) {
+        if (!res.ok) { st.textContent = res.j.error || 'Не вдалося завантажити'; return; }
+        st.textContent = 'Оновлено';
+        state.data = res.j.data; render();
+      }).catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
+    };
+    fr.readAsDataURL(file);
+  }
+
   // ---------- малювання ----------
   function start(payload) {
     state.data = payload.data;
@@ -86,20 +111,25 @@
     var u = payload.user || {};
     $('uname').textContent = u.name || u.email || '';
     if (u.picture) { $('ava').src = u.picture; $('ava').hidden = false; }
+    $('up').hidden = !payload.canUpload;
+    $('upFile').onchange = function () { upload(this.files[0]); this.value = ''; };
     render();
     initTabs();
   }
 
   function render() {
     var d = state.data;
-    if (!d || d.error) {
-      $('meta').textContent = 'Дані недоступні: ' + ((d && d.error) || 'порожня відповідь');
+    $('empty').hidden = !!d;
+    $('tabsBox').hidden = !d;
+    if (!d) {
+      $('meta').textContent = 'Даних ще немає';
       return;
     }
     var p = d.period;
     $('meta').textContent = p.month + ', дані до ' + p.to +
       ' · пройшло ' + p.wdDone + ' з ' + p.wdMonth + ' робочих днів · норма ' + fmt(p.norm) + ' год на людину';
-    $('src').textContent = 'Оновлено ' + d.generatedAt + ' · джерело: ' + (d.sourceFile || '—');
+    $('src').textContent = 'Оновлено ' + d.generatedAt + ' · файл: ' + (d.sourceFile || '—') +
+      (d.uploadedBy ? ' · завантажив ' + d.uploadedBy : '');
 
     drawTiles(d); drawCards(d); drawWeeks(d);
     fillWho($('workWho'), d, 'workWho');
@@ -326,7 +356,7 @@
         if (sec) sec.hidden = !on;
       });
       if (found && push && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
-      if (found && id === 'month') drawWeeks(state.data);
+      if (found && id === 'month' && state.data) drawWeeks(state.data);
       return found;
     }
     tabs.forEach(function (t) {
@@ -340,7 +370,7 @@
     var rt;
     window.addEventListener('resize', function () {
       clearTimeout(rt);
-      rt = setTimeout(function () { if (!$('month').hidden) drawWeeks(state.data); }, 150);
+      rt = setTimeout(function () { if (state.data && !$('month').hidden) drawWeeks(state.data); }, 150);
     });
   }
 

@@ -152,6 +152,12 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
 .leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 @media (max-width:600px){.dch{height:220px;gap:2px}.dax{gap:2px;font-size:9.5px}.dv,.dax small{display:none}}
+.up{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.up-btn{color:var(--fg);border-color:var(--fg);padding:7px 14px;cursor:pointer}
+.up-btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.up-st{font-size:12.5px;color:var(--muted)}
+.empty-box{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;max-width:640px}
+.empty-box p{margin:0;color:var(--muted)}
 @media (max-width:420px){.big{font-size:25px}.pc{font-size:21px}.hbar{grid-template-columns:1fr auto}.hbar-t{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -186,6 +192,18 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
         <button class="btn" type="button" id="out">Вийти</button>
       </div>
     </header>
+
+    <div class="up" id="up" hidden>
+      <label class="btn up-btn">Завантажити вивантаження з 1С<input type="file" id="upFile" accept=".xls,.xlsx" hidden></label>
+      <span id="upState" class="up-st" role="status"></span>
+    </div>
+
+    <div class="empty-box" id="empty" hidden>
+      <h2>Даних ще немає</h2>
+      <p>Відповідальний завантажує сюди вивантаження задачника з 1С: усі задачі місяця з поля «Дата исполнения», файл .xls або .xlsx. Після цього показники зʼявляться в усіх.</p>
+    </div>
+
+    <div id="tabsBox">
 
     <nav class="tabs" role="tablist" aria-label="Розділи">
       <button class="tab" type="button" role="tab" id="tab-month" aria-controls="month" aria-selected="true">Місяць</button>
@@ -262,6 +280,7 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
       </div>
       <p class="foot" id="src"></p>
     </section>
+    </div>
   </main>
 </div>
 
