@@ -7,10 +7,12 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Підтримується тільки POST' });
   const a = await verify(body(req).credential);
   if (a.error) return res.status(a.status).json({ error: a.error });
-  let data = null;
+  let data = null, storeError = '';
   try { data = await loadData(); } catch (e) {
-    return res.status(500).json({ error: 'Сховище даних недоступне: ' + e.message });
+    storeError = /credentials|token/i.test(e.message)
+      ? 'Сховище Vercel Blob не підключене до проєкту. Vercel → Storage → Blob → Connect Project, потім Redeploy.'
+      : 'Сховище даних недоступне: ' + e.message;
   }
   if (data && !a.canUpload) delete data.daily;   // щоденний зріз — лише відповідальним
-  return res.status(200).json({ user: a.user, canUpload: a.canUpload, data });
+  return res.status(200).json({ user: a.user, canUpload: a.canUpload, data, storeError });
 }

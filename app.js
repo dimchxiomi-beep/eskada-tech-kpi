@@ -112,6 +112,8 @@
     $('uname').textContent = u.name || u.email || '';
     if (u.picture) { $('ava').src = u.picture; $('ava').hidden = false; }
     $('up').hidden = !payload.canUpload;
+    if (payload.storeError) $('upState').textContent = payload.storeError;
+    state.storeError = payload.storeError || '';
     $('upFile').onchange = function () { upload(this.files[0]); this.value = ''; };
     render();
     initTabs();
@@ -122,7 +124,7 @@
     $('empty').hidden = !!d;
     $('tabsBox').hidden = !d;
     if (!d) {
-      $('meta').textContent = 'Даних ще немає';
+      $('meta').textContent = state.storeError || 'Даних ще немає';
       return;
     }
     var p = d.period;
