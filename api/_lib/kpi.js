@@ -18,6 +18,7 @@ export const CONFIG = {
   CUTOFF_H: 17,
   SLA_HOURS: 24,
   HOURS_PER_DAY: 7,
+  STARS: { silver: 160, gold: 300 }, // хв плану на одне замовлення
   THRESHOLDS: {
     vyrobitok: { cut: 0.85, target: 1.0 },
     sla: { cut: 0.55, target: 0.85 }
@@ -173,8 +174,9 @@ export function computeAll(rows, sourceFile, uploadedBy) {
 
   const byEx = {}, openByEx = {};
   closed.forEach((t) => {
-    const e = byEx[t.ex] || (byEx[t.ex] = { closed: 0, ok: 0, plan: 0 });
+    const e = byEx[t.ex] || (byEx[t.ex] = { closed: 0, ok: 0, plan: 0, gold: 0, silver: 0 });
     e.closed++; e.plan += t.plan; if (t.ok) e.ok++;
+    if (t.plan >= CONFIG.STARS.gold) e.gold++; else if (t.plan >= CONFIG.STARS.silver) e.silver++;
   });
   open.forEach((t) => {
     const e = openByEx[t.ex] || (openByEx[t.ex] = { n: 0, plan: 0 });
@@ -189,7 +191,8 @@ export function computeAll(rows, sourceFile, uploadedBy) {
       vyrScore: vyrScore(proj, norm), sla: r1(e.ok / e.closed * 100),
       pace: Math.round(hours / wdDone * 100) / 100,
       paceNeed: daysLeft > 0 ? Math.round(Math.max(0, norm - hours) / daysLeft * 100) / 100 : 0,
-      quality: null, openN: o.n, openHours: r1(o.plan / 60)
+      quality: null, openN: o.n, openHours: r1(o.plan / 60),
+      stars: { gold: e.gold, silver: e.silver }
     };
   }).sort((a, b) => b.pct - a.pct);
 

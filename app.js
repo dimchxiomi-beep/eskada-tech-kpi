@@ -166,7 +166,14 @@
       var c = el('div', 'card');
 
       var top = el('div', 'card-top');
-      top.appendChild(el('div', 'nm', p.name));
+      var nm = el('div', 'nm', p.name);
+      if (p.stars && (p.stars.gold || p.stars.silver)) {
+        var st = el('div', 'stars');
+        if (p.stars.gold) { var g = el('span', 'star gold', '★ ' + p.stars.gold); g.title = 'Замовлень від 300 хв: ' + p.stars.gold; st.appendChild(g); }
+        if (p.stars.silver) { var sv = el('span', 'star silver', '★ ' + p.stars.silver); sv.title = 'Замовлень від 160 до 299 хв: ' + p.stars.silver; st.appendChild(sv); }
+        nm.appendChild(st);
+      }
+      top.appendChild(nm);
       top.appendChild(el('div', 'pc ' + vyrClass(p.pct), fmt(p.pct) + '%'));
       c.appendChild(top);
 

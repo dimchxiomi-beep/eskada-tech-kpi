@@ -88,6 +88,10 @@ h2:first-child{margin-top:0}
   display:flex;flex-direction:column;gap:11px;min-width:0}
 .card-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.stars{display:flex;gap:6px;margin-top:4px;font-weight:600;font-size:13px}
+.star{padding:1px 7px;border-radius:999px;line-height:1.5}
+.star.gold{background:#fbf1d3;color:#9a6b00}
+.star.silver{background:#eef0f3;color:#5b6472}
 .pc{font-family:var(--display);font-weight:400;font-size:25px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scale{position:relative;height:9px;background:var(--grid);border-radius:5px;overflow:hidden}
 .fill{position:absolute;inset:0 auto 0 0;border-radius:5px}
@@ -298,6 +302,15 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
             <li>Нижче 85% норми — нуль. Від 85% до 99% — рівно половина. Від 100% — пропорційно факту.</li>
           </ul>
           <p>Показник персональний.</p>
+        </div>
+        <div class="def">
+          <h3>Зірочки</h3>
+          <p>Ачівки за великі замовлення, закриті за місяць.</p>
+          <ul>
+            <li><b style="color:#9a6b00">★</b> золота: план задачі від <b>300 хв</b>.</li>
+            <li><b style="color:#5b6472">★</b> срібна: план від <b>160</b> до 299 хв.</li>
+          </ul>
+          <p>Число біля зірочки показує, скільки таких замовлень.</p>
         </div>
         <div class="def">
           <h3>Якість</h3>
