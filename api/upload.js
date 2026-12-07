@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { verify, body } from './_lib/auth.js';
 import { computeAll } from './_lib/kpi.js';
 import { saveData } from './_lib/store.js';
+import { withQuality } from './_lib/quality.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
@@ -26,5 +27,6 @@ export default async function handler(req, res) {
   try { await saveData(data); } catch (e) {
     return res.status(500).json({ error: 'Не вдалося зберегти: ' + e.message });
   }
+  try { await withQuality(data); } catch (e) { /* якість не критична для завантаження */ }
   return res.status(200).json({ user: a.user, canUpload: true, data });
 }

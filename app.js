@@ -103,6 +103,34 @@
     fr.readAsDataURL(file);
   }
 
+  function drawErrs(d) {
+    $('errs').hidden = !state.canUpload;
+    if (!state.canUpload) return;
+    var box = $('errsRows'); box.replaceChildren();
+    d.people.forEach(function (p) {
+      var l = el('label', '', p.name + ' (' + p.closed + ')');
+      var i = document.createElement('input');
+      i.type = 'number'; i.min = '0'; i.max = String(p.closed); i.step = '1';
+      i.value = p.errors ? String(p.errors) : '0'; i.dataset.name = p.name;
+      l.appendChild(i); box.appendChild(l);
+    });
+  }
+
+  function saveErrors() {
+    var st = $('errsState'), errors = {};
+    $('errsRows').querySelectorAll('input').forEach(function (i) { errors[i.dataset.name] = Number(i.value) || 0; });
+    st.textContent = 'Зберігаю…';
+    fetch('/api/errors', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: cred(), errors: errors })
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    }).then(function (res) {
+      if (!res.ok) { st.textContent = res.j.error || 'Не вдалося зберегти'; return; }
+      state.data = res.j.data; render(); $('errsState').textContent = 'Збережено';
+    }).catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
+  }
+
   // ---------- малювання ----------
   function start(payload) {
     state.data = payload.data;
@@ -115,6 +143,8 @@
     if (payload.storeError) $('upState').textContent = payload.storeError;
     state.storeError = payload.storeError || '';
     $('upFile').onchange = function () { upload(this.files[0]); this.value = ''; };
+    $('errsSave').onclick = saveErrors;
+    state.canUpload = !!payload.canUpload;
     render();
     initTabs();
   }
@@ -136,6 +166,7 @@
     drawTiles(d); drawCards(d); drawWeeks(d);
     fillWho($('workWho'), d, 'workWho');
     drawDonePills(d); drawDone(); drawWork();
+    drawErrs(d);
     $('tab-daily').hidden = !d.daily;
     if (d.daily) drawDaily(d);
   }
@@ -153,7 +184,7 @@
     box.appendChild(tile('Вчасність команди', fmt(d.team.sla) + '%', slaClass(d.team.sla), 'поріг 55% → ціль 85%'));
     box.appendChild(tile('Виробіток команди', fmt(d.team.pct) + '%', vyrClass(d.team.pct)));
     if (d.team.quality !== null && d.team.quality !== undefined) {
-      box.appendChild(tile('Командна якість FPY', fmt(d.team.quality) + '%', qClass(d.team.quality), 'поріг 96% → ціль 98%'));
+      box.appendChild(tile('Якість команди', fmt(d.team.quality) + '%', qClass(d.team.quality), 'без помилок · поріг 96% → ціль 98%'));
     }
     box.appendChild(tile('Закрито за місяць', fmt(d.team.closed), '', fmt(d.team.hours) + ' планових годин'));
     box.appendChild(tile('Зараз у роботі', fmt(d.team.openN), '', 'незакритих задач на кінець періоду'));
@@ -196,7 +227,7 @@
         r.appendChild(el('span', cls || '', value));
         rows.appendChild(r);
       }
-      if (p.quality !== null && p.quality !== undefined) line('Якість FPY', fmt(p.quality) + '%', qClass(p.quality));
+      if (p.quality !== null && p.quality !== undefined) line('Якість', fmt(p.quality) + '%' + (p.errors ? ' · ' + p.errors + ' з помилкою' : ''), qClass(p.quality));
       line('Вчасність', fmt(p.sla) + '%', slaClass(p.sla));
       line('Закрито', fmt(p.closed) + ' задач · ' + fmt(p.hours) + ' год');
       line('Темп', fmt(p.pace) + ' год/день');

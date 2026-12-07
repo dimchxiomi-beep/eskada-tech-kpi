@@ -160,6 +160,12 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
 .up-btn{color:var(--fg);border-color:var(--fg);padding:7px 14px;cursor:pointer}
 .up-btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .up-st{font-size:12.5px;color:var(--muted)}
+.errs{flex-basis:100%;font-size:14px}
+.errs summary{cursor:pointer;color:var(--muted)}
+.errs-h{font-size:12.5px;color:var(--muted);margin:8px 0}
+.errs-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px;margin-bottom:10px}
+.errs-rows label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.errs-rows input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font:inherit;text-align:right}
 .empty-box{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;max-width:640px}
 .empty-box p{margin:0;color:var(--muted)}
 .age{display:flex;flex-direction:column;gap:10px}
@@ -207,6 +213,13 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
     <div class="up" id="up" hidden>
       <label class="btn up-btn">Завантажити вивантаження з 1С<input type="file" id="upFile" accept=".xls,.xlsx" hidden></label>
       <span id="upState" class="up-st" role="status"></span>
+      <details class="errs" id="errs" hidden>
+        <summary>Помилки за місяць (для якості)</summary>
+        <p class="errs-h">Скільки закритих замовлень кожного працівника цього місяця мали помилку.</p>
+        <div id="errsRows" class="errs-rows"></div>
+        <button class="btn up-btn" type="button" id="errsSave">Зберегти</button>
+        <span id="errsState" class="up-st" role="status"></span>
+      </details>
     </div>
 
     <div class="empty-box" id="empty" hidden>
@@ -314,7 +327,8 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
         </div>
         <div class="def">
           <h3>Якість</h3>
-          <p>Береться з окремої таблиці якості.</p>
+          <p>Частка закритих за місяць замовлень, зроблених <b>без помилок</b>: 1 − помилки ÷ закриті задачі.
+            Кількість помилок кожного працівника вписують відповідальні на сайті.</p>
           <ul>
             <li>Персональна: поріг <b>96%</b>, ціль <b>99%</b>, вага 25%.</li>
             <li>Командна: поріг <b>96%</b>, ціль <b>98%</b>, вага 15%.</li>
