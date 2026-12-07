@@ -12,7 +12,7 @@ export function monthKey(data) {
 export function applyErrors(data, errors) {
   if (!data) return data;
   data.qualityMonth = monthKey(data);
-  if (!errors) { data.team.quality = null; data.people.forEach((p) => { p.quality = null; p.errors = null; }); return data; }
+  errors = errors || {};   // не внесено = помилок немає
   let sum = 0;
   data.people.forEach((p) => {
     const e = Math.max(0, Math.min(p.closed, Number(errors[p.name]) || 0));

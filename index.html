@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>КПІ техвідділу · Ескада</title>
+<title>Дашборд техвідділу · Ескада</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>📊</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,7 +187,7 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
     <div class="gate-box">
       <div class="mark">Е</div>
       <div>
-        <h1>КПІ техвідділу</h1>
+        <h1>Дашборд техвідділу</h1>
         <p class="sub">Ескада</p>
       </div>
       <p>Увійдіть робочим акаунтом Google, щоб побачити показники.</p>
@@ -200,7 +200,7 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
   <main id="app" hidden>
     <header class="top">
       <div>
-        <h1>КПІ техвідділу</h1>
+        <h1>Дашборд техвідділу</h1>
         <p class="sub" id="meta">—</p>
       </div>
       <div class="who">
@@ -212,6 +212,7 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
 
     <div class="up" id="up" hidden>
       <label class="btn up-btn">Завантажити вивантаження з 1С<input type="file" id="upFile" accept=".xls,.xlsx" hidden></label>
+      <button class="btn" type="button" id="mailBtn">Надіслати звіт на пошту</button>
       <span id="upState" class="up-st" role="status"></span>
       <details class="errs" id="errs" hidden>
         <summary>Помилки за місяць (для якості)</summary>
@@ -343,6 +344,6 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
 </div>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="/app.js" defer></script>
+<script src="/app.js?v=8" defer></script>
 </body>
 </html>

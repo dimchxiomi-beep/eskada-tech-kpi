@@ -1,4 +1,4 @@
-/* Дашборд КПІ техвідділу. Вхід через Google, дані — з /api/data. */
+/* Дашборд техвідділу. Вхід через Google, дані — з /api/data. */
 (function () {
   'use strict';
 
@@ -144,6 +144,14 @@
     state.storeError = payload.storeError || '';
     $('upFile').onchange = function () { upload(this.files[0]); this.value = ''; };
     $('errsSave').onclick = saveErrors;
+    $('mailBtn').onclick = function () {
+      var st = $('upState'); st.textContent = 'Надсилаю…';
+      fetch('/api/monthly', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: cred() }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) { st.textContent = res.ok ? 'Звіт надіслано: ' + res.j.to.join(', ') : (res.j.error || 'Не вдалося надіслати'); })
+        .catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
+    };
     state.canUpload = !!payload.canUpload;
     render();
     initTabs();

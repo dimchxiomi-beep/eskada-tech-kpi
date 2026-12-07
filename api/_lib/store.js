@@ -27,3 +27,9 @@ export async function loadErrors(month) {
   }
 }
 export const saveErrors = (month, errors) => writeJson(errPath(month), errors);
+
+/** Позначки (наприклад, що звіт місяця вже надіслано). */
+export async function loadMark(name) {
+  try { return await readJson('kpi/' + name + '.json'); } catch (e) { return null; }
+}
+export const saveMark = (name, obj) => writeJson('kpi/' + name + '.json', obj);
