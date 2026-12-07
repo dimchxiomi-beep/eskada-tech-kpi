@@ -40,7 +40,7 @@ Excel з 1С  →  кнопка «Завантажити» на сайті  → 
 # Налаштування (один раз)
 
 1. **Сховище.** Vercel → проєкт → **Storage** → **Create** → **Blob** → доступ **Private** → підключити до проєкту.
-   Vercel сам додасть потрібні змінні.
+   Vercel сам додасть потрібні змінні (BLOB_STORE_ID, BLOB_READ_WRITE_TOKEN). Підключено 07.12.2026: сховище `eskada-tech-kpi-data`.
 2. **Змінні** (Settings → Environment Variables):
    - `GOOGLE_CLIENT_ID` — клієнт OAuth (вже стоїть);
    - `ALLOWED_DOMAIN=eskada-m.com` (вже стоїть);
