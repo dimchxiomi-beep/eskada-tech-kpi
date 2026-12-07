@@ -237,7 +237,6 @@
         rows.appendChild(r);
       }
       if (p.quality !== null && p.quality !== undefined) line('Якість', fmt(p.quality) + '%' + (p.errors ? ' · ' + p.errors + ' з помилкою' : ''), qClass(p.quality));
-      line('Вчасність', fmt(p.sla) + '%', slaClass(p.sla));
       line('Закрито', fmt(p.closed) + ' задач · ' + fmt(p.hours) + ' год');
       line('Темп', fmt(p.pace) + ' год/день');
       if (p.paceNeed >= 7) line('Треба до норми', fmt(p.paceNeed) + ' год/день');

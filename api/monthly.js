@@ -23,7 +23,7 @@ function html(d, site) {
   const row = (cells, th) => '<tr>' + cells.map((c, i) =>
     `<${th ? 'th' : 'td'} style="padding:6px 10px;border-bottom:1px solid #e5e5e5;text-align:${i ? 'right' : 'left'}">${c}</${th ? 'th' : 'td'}>`).join('') + '</tr>';
   const people = d.people.map((x) => row([
-    esc(x.name), fmt(x.pct) + '%', fmt(x.sla) + '%', x.quality === null || x.quality === undefined ? '—' : fmt(x.quality) + '%',
+    esc(x.name), fmt(x.pct) + '%', x.quality === null || x.quality === undefined ? '—' : fmt(x.quality) + '%',
     x.closed + ' · ' + fmt(x.hours) + ' год',
     (x.stars ? '★' + (x.stars.gold || 0) + ' / ☆' + (x.stars.silver || 0) : '')
   ])).join('');
@@ -38,7 +38,7 @@ ${row(['Закрито задач', t.closed + ' · ' + fmt(t.hours) + ' год'
 ${row(['У роботі на кінець', String(t.openN)])}
 </table>
 <table style="border-collapse:collapse">
-${row(['Працівник', 'Виробіток', 'Вчасність', 'Якість', 'Закрито', 'Зірочки ★300 / ☆160'], true)}
+${row(['Працівник', 'Виробіток', 'Якість', 'Закрито', 'Зірочки ★300 / ☆160'], true)}
 ${people}
 </table>
 <p style="margin-top:16px"><a href="${site}">Відкрити дашборд</a></p>
