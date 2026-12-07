@@ -3,7 +3,8 @@
   'use strict';
 
   var CLIENT_ID = '';
-  var state = { data: null, lateWho: '', workWho: '' };
+  var state = { data: null, doneWho: '', workWho: '' };
+  var COLORS = ['#3b7dd8', '#e0883a', '#2f9e6d', '#9a62c4', '#c9a12c', '#d0587e'];
 
   // ---------- дрібні помічники ----------
   var $ = function (id) { return document.getElementById(id); };
@@ -100,9 +101,9 @@
       ' · пройшло ' + p.wdDone + ' з ' + p.wdMonth + ' робочих днів · норма ' + fmt(p.norm) + ' год на людину';
     $('src').textContent = 'Оновлено ' + d.generatedAt + ' · джерело: ' + (d.sourceFile || '—');
 
-    drawTiles(d); drawCards(d); drawWeeks(d); drawCats(d); drawResps(d);
-    fillWho($('lateWho'), d, 'lateWho'); fillWho($('workWho'), d, 'workWho');
-    drawLate(); drawWork();
+    drawTiles(d); drawCards(d); drawWeeks(d);
+    fillWho($('workWho'), d, 'workWho');
+    drawDonePills(d); drawDone(); drawWork();
   }
 
   function tile(label, value, cls, note) {
@@ -117,9 +118,9 @@
     var box = $('tiles'); box.replaceChildren();
     box.appendChild(tile('Вчасність команди', fmt(d.team.sla) + '%', slaClass(d.team.sla), 'поріг 55% → ціль 85%'));
     box.appendChild(tile('Виробіток команди', fmt(d.team.pct) + '%', vyrClass(d.team.pct)));
-    box.appendChild(tile('Командна якість FPY',
-      d.team.quality === null ? '—' : fmt(d.team.quality) + '%',
-      d.team.quality === null ? '' : qClass(d.team.quality), 'поріг 96% → ціль 98%'));
+    if (d.team.quality !== null && d.team.quality !== undefined) {
+      box.appendChild(tile('Командна якість FPY', fmt(d.team.quality) + '%', qClass(d.team.quality), 'поріг 96% → ціль 98%'));
+    }
     box.appendChild(tile('Закрито за місяць', fmt(d.team.closed), '', fmt(d.team.hours) + ' планових годин'));
     box.appendChild(tile('Зараз у роботі', fmt(d.team.openN), '', 'незакритих задач на кінець періоду'));
   }
@@ -154,12 +155,9 @@
         r.appendChild(el('span', cls || '', value));
         rows.appendChild(r);
       }
-      line('Якість FPY', p.quality === null ? '—' : fmt(p.quality) + '%',
-           p.quality === null ? '' : qClass(p.quality));
+      if (p.quality !== null && p.quality !== undefined) line('Якість FPY', fmt(p.quality) + '%', qClass(p.quality));
       line('Вчасність', fmt(p.sla) + '%', slaClass(p.sla));
-      line('Протерміновано задач', fmt(p.late));
-      line('Закрито задач', fmt(p.closed));
-      line('Планових годин', fmt(p.hours));
+      line('Закрито', fmt(p.closed) + ' задач · ' + fmt(p.hours) + ' год');
       line('Темп', fmt(p.pace) + ' год/день');
       if (p.paceNeed >= 7) line('Треба до норми', fmt(p.paceNeed) + ' год/день');
       line('У роботі', fmt(p.openN) + ' задач');
@@ -217,25 +215,6 @@
     });
   }
 
-  function drawCats(d) {
-    fillRows($('cats').tBodies[0], d.cats,
-      [['cat'], ['n', 'n'], ['sla', 'n'], ['plan', 'n'], ['med', 'n']], 'Немає даних');
-  }
-
-  function drawResps(d) {
-    var box = $('resps'); box.replaceChildren();
-    d.resps.forEach(function (r) {
-      var row = el('div', 'hbar');
-      row.appendChild(el('div', 'hbar-l', r.resp + ' · ' + r.n + ' задач'));
-      var t = el('div', 'hbar-t'), f = el('div', 'hbar-f');
-      f.style.width = Math.max(0, Math.min(100, r.sla)) + '%';
-      f.style.background = 'var(--' + slaClass(r.sla) + ')';
-      t.appendChild(f); row.appendChild(t);
-      row.appendChild(el('div', 'hbar-v ' + slaClass(r.sla), fmt(r.sla) + '%'));
-      box.appendChild(row);
-    });
-  }
-
   function fillWho(sel, d, key) {
     sel.replaceChildren();
     var all = el('option', '', 'Усі'); all.value = ''; sel.appendChild(all);
@@ -243,20 +222,86 @@
       var o = el('option', '', p.name); o.value = p.name; sel.appendChild(o);
     });
     sel.value = state[key] || '';
-    sel.onchange = function () {
-      state[key] = sel.value;
-      if (key === 'lateWho') drawLate(); else drawWork();
-    };
+    sel.onchange = function () { state[key] = sel.value; drawWork(); };
   }
 
   function pick(rows, who) { return who ? rows.filter(function (r) { return r.ex === who; }) : rows; }
 
-  function drawLate() {
-    var d = state.data, rows = pick(d.late, state.lateWho);
-    fillRows($('lateT').tBodies[0], rows,
-      [['i', 'n'], ['ex'], ['task', 't'], ['resp'], ['created'], ['deadline'], ['fin'], ['hours', 'n'], ['plan', 'n']],
-      'Протермінованих задач немає');
-    $('lateCount').textContent = '· показано ' + rows.length + ' з ' + d.late.length;
+  // ---------- виконано по днях ----------
+  function names(d) { return d.people.map(function (p) { return p.name; }); }
+  function short(n) { return String(n).split(' ')[0]; }
+
+  function drawDonePills(d) {
+    var box = $('doneWho'); box.replaceChildren();
+    var opts = [['', 'Відділ']].concat(names(d).map(function (n) { return [n, short(n)]; }));
+    opts.forEach(function (o, i) {
+      var b = el('button', 'pill'); b.type = 'button';
+      if (i > 0) { var sw = el('i'); sw.style.background = COLORS[(i - 1) % COLORS.length]; b.appendChild(sw); }
+      b.appendChild(document.createTextNode(o[1]));
+      b.setAttribute('aria-pressed', state.doneWho === o[0] ? 'true' : 'false');
+      b.onclick = function () { state.doneWho = o[0]; drawDonePills(d); drawDone(); };
+      box.appendChild(b);
+    });
+  }
+
+  function drawDone() {
+    var d = state.data, chart = $('doneChart'), ax = $('doneAx'), leg = $('doneLeg');
+    chart.replaceChildren(); ax.replaceChildren(); leg.replaceChildren();
+    var days = d.days || [];
+    var all = names(d), who = state.doneWho ? [state.doneWho] : all;
+    var col = function (n) { return COLORS[all.indexOf(n) % COLORS.length]; };
+    var hp = (d.period && d.period.hoursPerDay) || 7, norm = hp * who.length;
+
+    var tot = days.map(function (x) {
+      var h = 0, n = 0;
+      who.forEach(function (w) { var b = x.by[w]; if (b) { h += b.h; n += b.n; } });
+      return { h: h, n: n };
+    });
+    var H = tot.reduce(function (s, t) { return s + t.h; }, 0);
+    var N = tot.reduce(function (s, t) { return s + t.n; }, 0);
+    var weH = days.reduce(function (s, x, i) { return s + (x.dow % 6 ? 0 : tot[i].h); }, 0);
+    var wdDone = (d.period && d.period.wdDone) || 1;
+
+    var tb = $('doneTiles'); tb.replaceChildren();
+    tb.appendChild(tile('Виконано', fmt(H) + ' год', '', fmt(N) + ' задач'));
+    tb.appendChild(tile('В середньому', fmt((H - weH) / wdDone) + ' год', '', 'за робочий день, норма ' + fmt(norm)));
+    tb.appendChild(tile('Задач за день', fmt(N / wdDone), '', 'у середньому за робочий день'));
+    if (weH > 0) tb.appendChild(tile('У вихідні', fmt(weH) + ' год', 'warn', 'закрито в суботу й неділю'));
+
+    if (!days.length) { chart.appendChild(el('p', 'empty', 'Немає даних по днях')); return; }
+    var max = Math.max.apply(null, tot.map(function (t) { return t.h; }).concat([norm])) * 1.15;
+    var cols = 'repeat(' + days.length + ',minmax(0,1fr))';
+    chart.style.gridTemplateColumns = cols; ax.style.gridTemplateColumns = cols;
+    var wd = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+    days.forEach(function (x, i) {
+      var c = el('div', 'dcol' + (x.dow % 6 ? '' : ' we'));
+      who.forEach(function (w) {
+        var b = x.by[w]; if (!b || !b.h) return;
+        var s = el('div', 'dseg');
+        s.style.height = (b.h / max * 100) + '%'; s.style.background = col(w);
+        s.title = w + ': ' + fmt(b.h) + ' год, ' + b.n + ' задач';
+        c.appendChild(s);
+      });
+      if (tot[i].h > 0) {
+        var v = el('div', 'dv', fmt(tot[i].h));
+        v.style.bottom = 'calc(' + (tot[i].h / max * 100) + '% + 2px)';
+        c.appendChild(v);
+      }
+      chart.appendChild(c);
+      var a = el('div');
+      a.appendChild(el('span', '', x.date.slice(0, 2)));
+      a.appendChild(el('small', '', ' ' + wd[x.dow]));
+      a.appendChild(el('b', '', tot[i].n ? String(tot[i].n) : '·'));
+      ax.appendChild(a);
+    });
+    var nl = el('div', 'dnorm'); nl.style.bottom = (norm / max * 100) + '%';
+    nl.appendChild(el('span', '', 'норма ' + fmt(norm) + ' год'));
+    chart.appendChild(nl);
+    who.forEach(function (w) {
+      var s = el('span'), i = el('i'); i.style.background = col(w);
+      s.appendChild(i); s.appendChild(document.createTextNode(w)); leg.appendChild(s);
+    });
   }
 
   function drawWork() {

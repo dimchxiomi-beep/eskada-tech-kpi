@@ -122,6 +122,24 @@ function computeAll_() {
   var teamProj = wdDone ? teamPlanH / wdDone * wdMonth : 0;
   var fund = norm * people.length;
 
+  // --- виконано по днях: години й кількість закритих задач на кожну людину ---
+  var days = [];
+  for (var dd = new Date(mStart); dd <= period.to; dd.setDate(dd.getDate() + 1)) {
+    days.push({ date: fdt_(dd, 'dd.MM'), key: fdt_(dd, 'yyyy-MM-dd'), dow: dd.getDay(), by: {} });
+  }
+  var dayIdx = {};
+  days.forEach(function (x, i) { dayIdx[x.key] = i; });
+  closed.forEach(function (t) {
+    var i = dayIdx[fdt_(t.fin, 'yyyy-MM-dd')];
+    if (i === undefined) return;
+    var b = days[i].by[t.ex] || (days[i].by[t.ex] = { n: 0, h: 0 });
+    b.n++; b.h += t.plan / 60;
+  });
+  days.forEach(function (x) {
+    delete x.key;
+    Object.keys(x.by).forEach(function (k) { x.by[k].h = r1_(x.by[k].h); });
+  });
+
   return {
     generatedAt: fdt_(new Date(), 'dd.MM.yyyy HH:mm'),
     sourceFile: file.getName(),
@@ -146,6 +164,7 @@ function computeAll_() {
     },
     people: people,
     weeks: weeks,
+    days: days,
     cats: group(function (t) { return t.cat; }, 5).map(function (g) {
       return { cat: g.key, n: g.n, sla: g.sla, plan: g.plan, med: g.med };
     }),
