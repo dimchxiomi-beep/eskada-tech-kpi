@@ -158,6 +158,13 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
 .up-st{font-size:12.5px;color:var(--muted)}
 .empty-box{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;max-width:640px}
 .empty-box p{margin:0;color:var(--muted)}
+.age{display:flex;flex-direction:column;gap:10px}
+.arow{display:grid;grid-template-columns:minmax(6rem,10rem) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:12.5px}
+.abar{display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--grid)}
+.abar div{height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:500;min-width:0;overflow:hidden}
+.anum{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.anum b{color:var(--fg);font-weight:500}
+@media (max-width:600px){.arow{grid-template-columns:1fr;gap:4px}.anum{text-align:left}}
 @media (max-width:420px){.big{font-size:25px}.pc{font-size:21px}.hbar{grid-template-columns:1fr auto}.hbar-t{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -209,6 +216,7 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
       <button class="tab" type="button" role="tab" id="tab-month" aria-controls="month" aria-selected="true">Місяць</button>
       <button class="tab" type="button" role="tab" id="tab-done" aria-controls="done" aria-selected="false">Виконано</button>
       <button class="tab" type="button" role="tab" id="tab-work" aria-controls="work" aria-selected="false">У роботі</button>
+      <button class="tab" type="button" role="tab" id="tab-daily" aria-controls="daily" aria-selected="false" hidden>Щоденний</button>
       <button class="tab" type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false">Правила</button>
     </nav>
 
@@ -242,6 +250,29 @@ select{font:inherit;font-size:12.5px;padding:5px 9px;border:1px solid var(--line
         <th class="n">№</th><th>Виконавець</th><th>Задача</th><th>Постановник</th>
         <th>Поставлено</th><th class="n">Днів у роботі</th><th class="n">План, хв</th>
       </tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section id="daily" role="tabpanel" aria-labelledby="tab-daily" hidden>
+      <h2 id="dlyTitle">Щоденний зріз черги</h2>
+      <p class="sub" id="dlySub" style="margin:-6px 0 14px"></p>
+      <div class="tiles" id="dlyTiles"></div>
+      <h2>Вік черги по людях, робочі дні</h2>
+      <div class="chart"><div class="age" id="dlyAge"></div><div class="leg" id="dlyAgeLeg"></div></div>
+      <h2>Черга по днях, планові години</h2>
+      <div class="chart">
+        <div class="dch" id="dlyChart"></div>
+        <div class="dax" id="dlyAx"></div>
+        <div class="leg" id="dlyLeg"></div>
+      </div>
+      <h2 id="stuckT">Не рухається: старші 3 робочих днів</h2>
+      <div class="tw"><table id="dlyStuck"><thead><tr>
+        <th>Виконавець</th><th>Задача</th><th>Постановник</th><th>Поставлено</th><th class="n">Роб. днів</th><th class="n">План, хв</th>
+      </tr></thead><tbody></tbody></table></div>
+      <h2 id="closedT">Закрито</h2>
+      <div class="tw"><table id="dlyClosed"><thead><tr>
+        <th>Виконавець</th><th>Задача</th><th>Постановник</th><th>Поставлено</th><th>Закрито</th><th class="n">Роб. днів</th><th class="n">План, хв</th>
+      </tr></thead><tbody></tbody></table></div>
+      <p class="foot">Бачать лише відповідальні за дашборд. Черга по днях відновлена з дат постановки й виконання у вивантаженні.</p>
     </section>
 
     <section id="rules" role="tabpanel" aria-labelledby="tab-rules" hidden>

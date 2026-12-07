@@ -243,9 +243,72 @@ export function computeAll(rows, sourceFile, uploadedBy) {
       fund, pct: pct(teamProj, fund), quality: null
     },
     people, weeks, days,
+    daily: buildDaily(tasks, period),
     open: open.sort((a, b) => b.age - a.age).map((t, i) => ({
       i: i + 1, ex: t.ex, task: t.task.slice(0, 110), resp: t.resp,
       created: ddmmyyyy(t.created), days: t.age, plan: Math.round(t.plan)
     }))
+  };
+}
+
+// ---------- щоденний зріз (бачать лише відповідальні) ----------
+/** Вік у робочих днях: день постановки не рахується, сьогоднішній рахується. */
+const ageWd = (created, day) => busDays(addDays(created, 1), addDays(day, 1));
+const bucket = (a) => (a <= 1 ? 0 : a <= 2 ? 1 : a <= 3 ? 2 : 3);
+
+function buildDaily(tasks, period) {
+  const to = period.to;
+  const todayKyiv = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kiev' }).format(new Date());
+  // День, за який рахуємо «закрито / прийшло»: останній повний робочий день
+  let ref = to;
+  if (ymd(to) === todayKyiv) { ref = addDays(to, -1); while (isWeekend(ref)) ref = addDays(ref, -1); }
+  // Вікно «закрито / прийшло»: від початку останнього повного робочого дня до моменту вивантаження
+  const prevEnd = ref, refEnd = addDays(to, 1);
+
+  const open = tasks.filter((t) => !t.done);
+  const names = [...new Set(tasks.map((t) => t.ex))].sort();
+  const people = names.map((ex) => {
+    const o = open.filter((t) => t.ex === ex);
+    const b = [0, 0, 0, 0], bh = [0, 0, 0, 0];
+    o.forEach((t) => { const k = bucket(ageWd(t.created, to)); b[k]++; bh[k] += t.plan / 60; });
+    const closedRef = tasks.filter((t) => t.ex === ex && t.done && t.fin && t.fin >= prevEnd && t.fin < refEnd);
+    const newRef = tasks.filter((t) => t.ex === ex && t.created >= prevEnd && t.created < refEnd);
+    return {
+      name: ex, n: o.length, h: r1(o.reduce((s, t) => s + t.plan, 0) / 60), b, bh: bh.map(r1),
+      closedN: closedRef.length, closedH: r1(closedRef.reduce((s, t) => s + t.plan, 0) / 60),
+      newN: newRef.length, newH: r1(newRef.reduce((s, t) => s + t.plan, 0) / 60)
+    };
+  }).filter((p) => p.n || p.closedN || p.newN);
+
+  // Черга на кінець кожного дня за останні 14 днів (відновлена з дат постановки й виконання)
+  const trend = [];
+  for (let d = addDays(to, -13); d <= to; d = addDays(d, 1)) {
+    if (d < period.from) continue;
+    const end = addDays(d, 1), by = {};
+    tasks.forEach((t) => {
+      if (t.created >= end) return;
+      if (t.done && t.fin && t.fin < end) return;
+      if (t.done && !t.fin) return;
+      const e = by[t.ex] || (by[t.ex] = { n: 0, h: 0 });
+      e.n++; e.h += t.plan / 60;
+    });
+    Object.keys(by).forEach((k) => { by[k].h = r1(by[k].h); });
+    const cl = tasks.filter((t) => t.done && t.fin && t.fin >= d && t.fin < end);
+    const nw = tasks.filter((t) => t.created >= d && t.created < end);
+    trend.push({ date: ddmm(d), dow: dow(d), by, closedH: r1(cl.reduce((s, t) => s + t.plan, 0) / 60),
+      newH: r1(nw.reduce((s, t) => s + t.plan, 0) / 60), closedN: cl.length, newN: nw.length });
+  }
+
+  const row = (t, extra) => Object.assign({ ex: t.ex, task: t.task.slice(0, 110), resp: t.resp,
+    created: ddmm(t.created) + ' ' + hm(t.created), plan: Math.round(t.plan) }, extra);
+  return {
+    ref: ddmmyyyy(ref),
+    people,
+    trend,
+    stuck: open.map((t) => ({ t, a: ageWd(t.created, to) })).filter((x) => x.a > 3)
+      .sort((x, y) => y.a - x.a).map((x) => row(x.t, { age: x.a })),
+    closed: tasks.filter((t) => t.done && t.fin && t.fin >= prevEnd && t.fin < refEnd)
+      .sort((a, b) => a.fin - b.fin)
+      .map((t) => row(t, { fin: ddmm(t.fin) + ' ' + hm(t.fin), age: ageWd(t.created, t.fin) }))
   };
 }

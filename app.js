@@ -134,6 +134,8 @@
     drawTiles(d); drawCards(d); drawWeeks(d);
     fillWho($('workWho'), d, 'workWho');
     drawDonePills(d); drawDone(); drawWork();
+    $('tab-daily').hidden = !d.daily;
+    if (d.daily) drawDaily(d);
   }
 
   function tile(label, value, cls, note) {
@@ -342,6 +344,74 @@
     $('workCount').textContent = '· показано ' + rows.length + ' з ' + d.open.length;
   }
 
+  // ---------- щоденний зріз ----------
+  var AGE = [['до 1', 'var(--ok)'], ['до 2', '#8aa83a'], ['до 3', 'var(--warn)'], ['більше 3', 'var(--bad)']];
+
+  function drawDaily(d) {
+    var y = d.daily, all = names(d);
+    var col = function (n) { var i = all.indexOf(n); return COLORS[(i < 0 ? all.length : i) % COLORS.length]; };
+    var sum = function (k) { return y.people.reduce(function (s, p) { return s + p[k]; }, 0); };
+    $('dlySub').textContent = 'Стан на ' + d.period.to + ' · «закрито» й «прийшло» рахуються з ' + y.ref + ' до моменту вивантаження';
+
+    var tb = $('dlyTiles'); tb.replaceChildren();
+    tb.appendChild(tile('У черзі', fmt(sum('n')) + ' задач', '', fmt(sum('h')) + ' планових годин'));
+    tb.appendChild(tile('Закрито', fmt(sum('closedN')), 'ok', fmt(sum('closedH')) + ' год'));
+    tb.appendChild(tile('Прийшло', fmt(sum('newN')), '', fmt(sum('newH')) + ' год'));
+    var old = y.people.reduce(function (s, p) { return s + p.b[3]; }, 0);
+    tb.appendChild(tile('Старші 3 роб. днів', fmt(old), old ? 'bad' : 'ok', 'задач у черзі'));
+
+    var ab = $('dlyAge'); ab.replaceChildren();
+    y.people.forEach(function (p) {
+      var r = el('div', 'arow');
+      r.appendChild(el('div', 'nm', p.name));
+      var bar = el('div', 'abar');
+      p.b.forEach(function (v, i) {
+        if (!v) return;
+        var s = el('div', '', String(v));
+        s.style.width = (v / Math.max(1, p.n) * 100) + '%'; s.style.background = AGE[i][1];
+        s.title = AGE[i][0] + ': ' + v + ' задач, ' + fmt(p.bh[i]) + ' год';
+        bar.appendChild(s);
+      });
+      r.appendChild(bar);
+      var net = p.newN - p.closedN;
+      var nn = el('div', 'anum');
+      nn.appendChild(el('b', '', p.n + ' зад. · ' + fmt(p.h) + ' год'));
+      nn.appendChild(document.createTextNode('  закрито ' + p.closedN + ', прийшло ' + p.newN + ' (' + (net > 0 ? '+' : '') + net + ')'));
+      r.appendChild(nn);
+      ab.appendChild(r);
+    });
+    var al = $('dlyAgeLeg'); al.replaceChildren();
+    AGE.forEach(function (a) { var s = el('span'), i = el('i'); i.style.background = a[1]; s.appendChild(i); s.appendChild(document.createTextNode(a[0])); al.appendChild(s); });
+
+    var ch = $('dlyChart'), ax = $('dlyAx'), lg = $('dlyLeg');
+    ch.replaceChildren(); ax.replaceChildren(); lg.replaceChildren();
+    var who = Object.keys(y.trend.reduce(function (o, t) { Object.keys(t.by).forEach(function (k) { o[k] = 1; }); return o; }, {})).sort();
+    var tot = y.trend.map(function (t) { return who.reduce(function (s, w) { return s + (t.by[w] ? t.by[w].h : 0); }, 0); });
+    var max = Math.max.apply(null, tot.concat([1])) * 1.15, cols = 'repeat(' + y.trend.length + ',minmax(0,1fr))';
+    ch.style.gridTemplateColumns = cols; ax.style.gridTemplateColumns = cols;
+    var wd = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+    y.trend.forEach(function (t, i) {
+      var c = el('div', 'dcol' + (t.dow % 6 ? '' : ' we'));
+      who.forEach(function (w) {
+        var b = t.by[w]; if (!b || !b.h) return;
+        var s = el('div', 'dseg'); s.style.height = (b.h / max * 100) + '%'; s.style.background = col(w);
+        s.title = w + ': ' + b.n + ' задач, ' + fmt(b.h) + ' год'; c.appendChild(s);
+      });
+      var v = el('div', 'dv', fmt(Math.round(tot[i]))); v.style.bottom = 'calc(' + (tot[i] / max * 100) + '% + 2px)'; c.appendChild(v);
+      c.title = t.date + ': закрито ' + t.closedN + ' (' + fmt(t.closedH) + ' год), прийшло ' + t.newN + ' (' + fmt(t.newH) + ' год)';
+      ch.appendChild(c);
+      var a = el('div'); a.appendChild(el('span', '', t.date.slice(0, 2))); a.appendChild(el('small', '', ' ' + wd[t.dow]));
+      a.appendChild(el('b', '', '−' + t.closedN + ' +' + t.newN)); ax.appendChild(a);
+    });
+    who.forEach(function (w) { var s = el('span'), i = el('i'); i.style.background = col(w); s.appendChild(i); s.appendChild(document.createTextNode(w)); lg.appendChild(s); });
+    lg.appendChild(el('span', '', 'Під датою: закрито / прийшло задач'));
+
+    $('stuckT').textContent = 'Не рухається: старші 3 робочих днів · ' + y.stuck.length;
+    fillRows($('dlyStuck').tBodies[0], y.stuck, [['ex'], ['task', 't'], ['resp'], ['created'], ['age', 'n'], ['plan', 'n']], 'Таких задач немає');
+    $('closedT').textContent = 'Закрито з ' + y.ref + ' · ' + y.closed.length;
+    fillRows($('dlyClosed').tBodies[0], y.closed, [['ex'], ['task', 't'], ['resp'], ['created'], ['fin'], ['age', 'n'], ['plan', 'n']], 'Нічого не закрито');
+  }
+
   // ---------- вкладки ----------
   function initTabs() {
     var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
@@ -349,7 +419,7 @@
       var found = false;
       tabs.forEach(function (t) {
         var name = t.id.replace(/^tab-/, '');
-        var on = name === id;
+        var on = name === id && !t.hidden;
         if (on) found = true;
         t.setAttribute('aria-selected', on ? 'true' : 'false');
         var sec = $(name);

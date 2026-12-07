@@ -11,5 +11,6 @@ export default async function handler(req, res) {
   try { data = await loadData(); } catch (e) {
     return res.status(500).json({ error: 'Сховище даних недоступне: ' + e.message });
   }
+  if (data && !a.canUpload) delete data.daily;   // щоденний зріз — лише відповідальним
   return res.status(200).json({ user: a.user, canUpload: a.canUpload, data });
 }
