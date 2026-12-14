@@ -3,18 +3,21 @@
  * Колонки: A Дата листа · B № замовлення · C Техменеджер · D Тип помилки · E Причина · F Статус.
  * У якість іде лише статус «Підтверджено». «Спірне» і порожній статус — на розгляді, «Знято» — не рахується.
  *
- * Доступ: сервісний акаунт Google з правом перегляду таблиці.
+ * Доступ, варіант 1 (простіший): Apps Script у таблиці Ірини (apps-script/register.gs), розгорнутий як вебзастосунок.
+ *   REGISTER_URL       — адреса вебзастосунку (…/exec)
+ *   REGISTER_KEY       — пароль, той самий, що в рядку KEY скрипта
+ * Доступ, варіант 2: сервісний акаунт Google з правом перегляду таблиці.
  *   GOOGLE_SA_KEY      — JSON-ключ сервісного акаунта (як є або в base64)
  *   QUALITY_SHEET_ID   — id таблиці (необовʼязково, за замовчуванням таблиця Ірини)
  *   QUALITY_TAB        — назва аркуша (необовʼязково, за замовчуванням «Реєстр помилок»)
- * Без GOOGLE_SA_KEY реєстр вимкнений, і якість рахується з помилок, вписаних на сайті.
+ * Без REGISTER_URL і GOOGLE_SA_KEY реєстр вимкнений, і якість рахується з помилок, вписаних на сайті.
  */
 import { importPKCS8, SignJWT } from 'jose';
 
 const DEFAULT_SHEET = '1TVRnMiSGZlEi8CwtdHQWLoTatvVv3BD0xX8PH1_P02k';
 const DEFAULT_TAB = 'Реєстр помилок';
 
-export const registerEnabled = () => !!process.env.GOOGLE_SA_KEY;
+export const registerEnabled = () => !!(process.env.REGISTER_URL || process.env.GOOGLE_SA_KEY);
 
 function saKey() {
   let raw = String(process.env.GOOGLE_SA_KEY || '').trim();
@@ -72,7 +75,22 @@ export function countRows(rows, month) {
   return out;
 }
 
+async function readViaScript(month) {
+  const u = new URL(String(process.env.REGISTER_URL).trim());
+  if (process.env.REGISTER_KEY) u.searchParams.set('key', String(process.env.REGISTER_KEY).trim());
+  const r = await fetch(u.toString(), { redirect: 'follow' });
+  const text = await r.text();
+  let j = null;
+  try { j = JSON.parse(text); } catch (e) { /* не JSON */ }
+  if (!r.ok || !j) throw new Error('скрипт реєстру не відповів (перевірте, що вебзастосунок розгорнуто з доступом «Усі»): ' + r.status);
+  if (j.error) throw new Error(j.error === 'forbidden'
+    ? 'скрипт реєстру не прийняв пароль (REGISTER_KEY має збігатися з KEY у скрипті)'
+    : 'скрипт реєстру: ' + j.error);
+  return countRows(j.values, month);
+}
+
 export async function readRegister(month) {
+  if (process.env.REGISTER_URL) return readViaScript(month);
   const id = process.env.QUALITY_SHEET_ID || DEFAULT_SHEET;
   const tab = process.env.QUALITY_TAB || DEFAULT_TAB;
   const range = encodeURIComponent("'" + tab + "'!A2:F");
