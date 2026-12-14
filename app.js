@@ -133,7 +133,7 @@
   }
 
   // ---------- розсилка звіту ----------
-  var mail = { list: [], schedule: 'monthly', loaded: false };
+  var mail = { list: [], schedule: 'monthly', loaded: false, off: {} };
 
   function mailPost(payload) {
     payload.credential = cred();
@@ -146,7 +146,8 @@
     if (!mail.list.length) box.appendChild(el('p', 'errs-h', 'Список порожній. Додайте адресу.'));
     mail.list.forEach(function (e, i) {
       var row = el('label', 'mail-row');
-      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = e;
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !mail.off[e]; cb.value = e;
+      cb.onchange = function () { mail.off[e] = !this.checked; };
       row.appendChild(cb); row.appendChild(el('span', '', e));
       var x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Прибрати з розсилки';
       x.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); mail.list.splice(i, 1); drawMail(); $('mailState').textContent = 'Не збережено'; };
