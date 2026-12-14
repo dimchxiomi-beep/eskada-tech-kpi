@@ -132,6 +132,67 @@
     }).catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
   }
 
+  // ---------- розсилка звіту ----------
+  var mail = { list: [], schedule: 'monthly', loaded: false };
+
+  function mailPost(payload) {
+    payload.credential = cred();
+    return fetch('/api/monthly', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+
+  function drawMail() {
+    var box = $('mailList'); box.replaceChildren();
+    if (!mail.list.length) box.appendChild(el('p', 'errs-h', 'Список порожній. Додайте адресу.'));
+    mail.list.forEach(function (e, i) {
+      var row = el('label', 'mail-row');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = e;
+      row.appendChild(cb); row.appendChild(el('span', '', e));
+      var x = el('button', 'x', '×'); x.type = 'button'; x.title = 'Прибрати з розсилки';
+      x.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); mail.list.splice(i, 1); drawMail(); $('mailState').textContent = 'Не збережено'; };
+      row.appendChild(x); box.appendChild(row);
+    });
+    $('mailSch').value = mail.schedule;
+  }
+
+  function initMail() {
+    var st = $('mailState');
+    $('mail').addEventListener('toggle', function () {
+      if (!this.open || mail.loaded) return;
+      st.textContent = 'Завантажую…';
+      mailPost({ action: 'settings' }).then(function (res) {
+        if (!res.ok) { st.textContent = res.j.error || 'Не вдалося завантажити'; return; }
+        mail.list = res.j.settings.recipients.slice(); mail.schedule = res.j.settings.schedule; mail.loaded = true;
+        st.textContent = ''; drawMail();
+      }).catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
+    });
+    function add() {
+      var v = $('mailNew').value.trim().toLowerCase();
+      if (!v) return;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { st.textContent = 'Це не схоже на пошту'; return; }
+      if (mail.list.indexOf(v) < 0) mail.list.push(v);
+      $('mailNew').value = ''; drawMail(); st.textContent = 'Не збережено';
+    }
+    $('mailAdd').onclick = add;
+    $('mailNew').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+    $('mailSch').onchange = function () { mail.schedule = this.value; st.textContent = 'Не збережено'; };
+    $('mailSave').onclick = function () {
+      st.textContent = 'Зберігаю…';
+      mailPost({ action: 'saveSettings', recipients: mail.list, schedule: mail.schedule }).then(function (res) {
+        if (!res.ok) { st.textContent = res.j.error || 'Не вдалося зберегти'; return; }
+        mail.list = res.j.settings.recipients.slice(); drawMail(); st.textContent = 'Розсилку збережено';
+      }).catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
+    };
+    $('mailSend').onclick = function () {
+      var to = []; $('mailList').querySelectorAll('input:checked').forEach(function (c) { to.push(c.value); });
+      if (!to.length) { st.textContent = 'Позначте, кому надіслати'; return; }
+      st.textContent = 'Надсилаю…';
+      mailPost({ to: to }).then(function (res) {
+        st.textContent = res.ok ? 'Звіт надіслано: ' + res.j.to.join(', ') : (res.j.error || 'Не вдалося надіслати');
+      }).catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
+    };
+  }
+
   // ---------- малювання ----------
   function start(payload) {
     state.data = payload.data;
@@ -145,14 +206,7 @@
     state.storeError = payload.storeError || '';
     $('upFile').onchange = function () { upload(this.files[0]); this.value = ''; };
     $('errsSave').onclick = saveErrors;
-    $('mailBtn').onclick = function () {
-      var st = $('upState'); st.textContent = 'Надсилаю…';
-      fetch('/api/monthly', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: cred() }) })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) { st.textContent = res.ok ? 'Звіт надіслано: ' + res.j.to.join(', ') : (res.j.error || 'Не вдалося надіслати'); })
-        .catch(function (e) { st.textContent = 'Мережа недоступна: ' + e.message; });
-    };
+    initMail();
     state.canUpload = !!payload.canUpload;
     render();
     initTabs();

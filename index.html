@@ -188,6 +188,15 @@ select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:1px so
 .errs-h{font-size:12px;color:var(--muted);margin:8px 0}
 .errs-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 18px;margin-bottom:10px}
 .errs-rows label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
+.mail-list{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.mail-row{display:flex;align-items:center;gap:8px;font-weight:600}
+.mail-row span{flex:1;overflow-wrap:anywhere}
+.mail-row .x{appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px}
+.mail-row .x:hover{color:var(--bad)}
+.mail-add{display:flex;gap:6px;margin-bottom:8px}
+.mail-add input,.mail-sch select{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line2);border-radius:6px;font:inherit;background:var(--panel);color:var(--fg)}
+.mail-sch{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.mail-act{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .errs-rows input{width:64px;padding:4px 6px;border:1px solid var(--line2);border-radius:6px;font:inherit;text-align:right;background:var(--panel);color:var(--fg)}
 .empty-box{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;max-width:640px}
 .empty-box p{margin:0;color:var(--muted)}
@@ -235,8 +244,28 @@ select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:1px so
           </button>
           <div class="adm-pop up" id="admPop" hidden>
       <label class="btn up-btn">Завантажити вивантаження з 1С<input type="file" id="upFile" accept=".xls,.xlsx" hidden></label>
-      <button class="btn" type="button" id="mailBtn">Надіслати звіт на пошту</button>
       <span id="upState" class="up-st" role="status"></span>
+      <details class="errs mail" id="mail">
+        <summary>Звіт на пошту</summary>
+        <p class="errs-h">Позначте, кому надіслати зараз. Список і розклад зберігаються для автонадсилання.</p>
+        <div id="mailList" class="mail-list"></div>
+        <div class="mail-add">
+          <input type="email" id="mailNew" placeholder="ім'я@eskada-m.com" autocomplete="off">
+          <button class="btn" type="button" id="mailAdd">Додати</button>
+        </div>
+        <label class="mail-sch">Автонадсилання
+          <select id="mailSch">
+            <option value="monthly">щомісяця, 1-го числа за минулий місяць</option>
+            <option value="weekly">щопонеділка, поточний місяць</option>
+            <option value="off">вимкнено</option>
+          </select>
+        </label>
+        <div class="mail-act">
+          <button class="btn up-btn" type="button" id="mailSend">Надіслати зараз</button>
+          <button class="btn" type="button" id="mailSave">Зберегти розсилку</button>
+        </div>
+        <span id="mailState" class="up-st" role="status"></span>
+      </details>
       <details class="errs" id="errs" hidden>
         <summary>Помилки за місяць (для якості)</summary>
         <p class="errs-h">Скільки закритих замовлень кожного працівника цього місяця мали помилку.</p>
@@ -387,6 +416,6 @@ b.addEventListener('click',function(e){e.stopPropagation();set(p.hidden);});
 document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target)&&!b.contains(e.target))set(false);});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});})();
 </script>
-<script src="/app.js?v=11" defer></script>
+<script src="/app.js?v=12" defer></script>
 </body>
 </html>

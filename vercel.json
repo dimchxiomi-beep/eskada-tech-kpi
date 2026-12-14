@@ -31,7 +31,7 @@
   "crons": [
     {
       "path": "/api/monthly",
-      "schedule": "0 6 1,2,3 * *"
+      "schedule": "0 6 * * *"
     }
   ]
 }
