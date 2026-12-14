@@ -88,7 +88,8 @@ function html(d, site) {
       ? (x.stars.gold ? '<span style="color:#B45309">★' + x.stars.gold + '</span> ' : '') + (x.stars.silver ? '<span style="color:#64748B">★' + x.stars.silver + '</span>' : '')
       : '';
     return '<tr>' + td(esc(x.name) + (st ? ' <span style="font-size:12px">' + st + '</span>' : ''), { left: true }) +
-      td(fmt(x.hours) + ' год' + (has(x.pct) ? ' <span style="font-weight:400">(' + fmt(Math.round(x.pct)) + '%)</span>' : ''), { color: vyrC(x.pct) }) +
+      td(fmt(x.hours) + ' год') +
+      td(has(x.pct) ? fmt(Math.round(x.pct)) + '%' : '—', { color: has(x.pct) ? vyrC(x.pct) : '' }) +
       td(has(x.quality) ? fmt(x.quality) + '%' : '—', { color: has(x.quality) ? qC(x.quality) : '' }) +
       td(String(x.closed)) + '</tr>';
   }).join('');
@@ -110,10 +111,10 @@ ${tile('Закрито задач', String(t.closed), C.ink, 'у роботі ' 
 <div style="background:#fff;border:1px solid ${C.line};border-radius:12px;padding:8px 8px 4px;margin-top:4px">
 <div style="font-size:15px;font-weight:800;padding:6px 10px">По людях</div>
 <table style="width:100%;border-collapse:collapse;font-size:13px">
-<tr>${th('Працівник', true)}${th('Виробіток')}${th('Якість')}${th('Закрито задач')}</tr>
+<tr>${th('Працівник', true)}${th('Виробіток')}${th('% від норми')}${th('Якість')}${th('Закрито задач')}</tr>
 ${people}
 </table>
-<div style="font-size:11px;color:${C.muted};padding:8px 10px">Виробіток: години закритих задач за плановим часом. Колір: зелений — темп на норму місяця, жовтий — від 85%, червоний — нижче.<br>★ жовта: замовлення від 300 хв · ★ сіра: від 160 до 299 хв</div>
+<div style="font-size:11px;color:${C.muted};padding:8px 10px">Виробіток: години закритих задач за плановим часом. % від норми: години проти норми на сьогодні (зелений від 100%, жовтий від 85%, червоний нижче).<br>★ жовта: замовлення від 300 хв · ★ сіра: від 160 до 299 хв</div>
 </div>
 <div style="text-align:center;margin:16px 0 4px">
 <a href="${site}" style="display:inline-block;background:${C.accent};color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px">Відкрити дашборд</a>
