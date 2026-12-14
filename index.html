@@ -65,7 +65,11 @@ h1{font-weight:900;font-size:clamp(18px,2.6vw,22px);margin:0;letter-spacing:-.01
   font:inherit;font-size:11px;font-weight:700;padding:6px 11px;border-radius:var(--r2);cursor:pointer}
 .btn:hover{color:var(--fg);background:var(--hover)}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.icon-btn{font-size:15px;line-height:1;padding:6px 9px}
+.icon-btn{font-size:15px;line-height:1;padding:6px 9px;display:inline-flex;align-items:center;justify-content:center;min-height:31px}
+.icon-btn[aria-expanded="true"]{background:var(--active);color:var(--active-fg);border-color:var(--active)}
+.adm{position:relative}
+.adm-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:min(420px,calc(100vw - 32px));margin:0;
+  box-shadow:0 10px 30px rgb(0 0 0 / .14);color:var(--fg);font-size:12px}
 
 /* ---------- вкладки (як панель розділів планувальника) ---------- */
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 20px;padding:6px;background:var(--panel);
@@ -182,7 +186,7 @@ select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:1px so
 .errs{flex-basis:100%;font-size:13px}
 .errs summary{cursor:pointer;color:var(--muted);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
 .errs-h{font-size:12px;color:var(--muted);margin:8px 0}
-.errs-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px;margin-bottom:10px}
+.errs-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 18px;margin-bottom:10px}
 .errs-rows label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
 .errs-rows input{width:64px;padding:4px 6px;border:1px solid var(--line2);border-radius:6px;font:inherit;text-align:right;background:var(--panel);color:var(--fg)}
 .empty-box{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;max-width:640px}
@@ -225,12 +229,11 @@ select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:1px so
       <div class="who">
         <img id="ava" alt="" hidden>
         <span id="uname"></span>
-        <button class="btn icon-btn" type="button" id="themeBtn" title="Тема: світла. Натисни — спокійна">☾</button>
-        <button class="btn" type="button" id="out">Вийти</button>
-      </div>
-    </header>
-
-    <div class="up" id="up" hidden>
+        <div class="adm" id="up" hidden>
+          <button class="btn icon-btn" type="button" id="admBtn" aria-expanded="false" aria-controls="admPop" title="Дані: завантажити з 1С, звіт на пошту, помилки">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+          </button>
+          <div class="adm-pop up" id="admPop" hidden>
       <label class="btn up-btn">Завантажити вивантаження з 1С<input type="file" id="upFile" accept=".xls,.xlsx" hidden></label>
       <button class="btn" type="button" id="mailBtn">Надіслати звіт на пошту</button>
       <span id="upState" class="up-st" role="status"></span>
@@ -241,7 +244,12 @@ select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:1px so
         <button class="btn up-btn" type="button" id="errsSave">Зберегти</button>
         <span id="errsState" class="up-st" role="status"></span>
       </details>
-    </div>
+          </div>
+        </div>
+        <button class="btn icon-btn" type="button" id="themeBtn" title="Тема: світла. Натисни — спокійна">☾</button>
+        <button class="btn" type="button" id="out">Вийти</button>
+      </div>
+    </header>
 
     <div class="empty-box" id="empty" hidden>
       <h2>Даних ще немає</h2>
@@ -372,6 +380,13 @@ b.addEventListener('click',function(){var d=document.documentElement.getAttribut
 if(d)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme','dim');
 try{localStorage.setItem('kpi-theme',d?'light':'dim')}catch(e){}sync();});sync();})();
 </script>
-<script src="/app.js?v=10" defer></script>
+<script>
+(function(){var b=document.getElementById('admBtn'),p=document.getElementById('admPop');if(!b)return;
+function set(o){p.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');}
+b.addEventListener('click',function(e){e.stopPropagation();set(p.hidden);});
+document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target)&&!b.contains(e.target))set(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});})();
+</script>
+<script src="/app.js?v=11" defer></script>
 </body>
 </html>
