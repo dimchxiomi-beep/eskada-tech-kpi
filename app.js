@@ -104,8 +104,9 @@
   }
 
   function drawErrs(d) {
-    $('errs').hidden = !state.canUpload;
-    if (!state.canUpload) return;
+    $('errs').hidden = !state.canUpload || d.qualitySource === 'register';
+    if (state.canUpload && d.qualityNote) $('upState').textContent = d.qualityNote;
+    if ($('errs').hidden) return;
     var box = $('errsRows'); box.replaceChildren();
     d.people.forEach(function (p) {
       var l = el('label', '', p.name + ' (' + p.closed + ')');
@@ -236,7 +237,7 @@
         r.appendChild(el('span', cls || '', value));
         rows.appendChild(r);
       }
-      if (p.quality !== null && p.quality !== undefined) line('Якість', fmt(p.quality) + '%' + (p.errors ? ' · ' + p.errors + ' з помилкою' : ''), qClass(p.quality));
+      if (p.quality !== null && p.quality !== undefined) line('Якість', fmt(p.quality) + '%' + (p.errors ? ' · ' + p.errors + ' з помилкою' : '') + (p.errorsPending ? ' · ' + p.errorsPending + ' на розгляді' : ''), qClass(p.quality));
       line('Закрито', fmt(p.closed) + ' задач · ' + fmt(p.hours) + ' год');
       line('Темп', fmt(p.pace) + ' год/день');
       if (p.paceNeed >= 7) line('Треба до норми', fmt(p.paceNeed) + ' год/день');

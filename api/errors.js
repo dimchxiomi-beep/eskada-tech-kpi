@@ -2,6 +2,7 @@
 import { verify, body } from './_lib/auth.js';
 import { loadData, saveErrors } from './_lib/store.js';
 import { applyErrors, monthKey } from './_lib/quality.js';
+import { registerEnabled } from './_lib/register.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -10,6 +11,7 @@ export default async function handler(req, res) {
   const a = await verify(b.credential);
   if (a.error) return res.status(a.status).json({ error: a.error });
   if (!a.canUpload) return res.status(403).json({ error: 'Вписувати помилки можуть лише відповідальні за дашборд.' });
+  if (registerEnabled()) return res.status(409).json({ error: 'Помилки беруться з реєстру помилок у таблиці Ірини. Вносьте їх туди.' });
   try {
     const data = await loadData();
     if (!data) return res.status(400).json({ error: 'Спершу завантажте вивантаження з 1С' });
