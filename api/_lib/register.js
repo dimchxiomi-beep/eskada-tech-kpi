@@ -50,13 +50,19 @@ async function accessToken() {
 /** Імʼя для порівняння: без регістру, зайвих пробілів і різниці в апострофах. */
 export const normName = (s) => String(s || '').toLowerCase().replace(/[ʼ'’`]/g, "'").replace(/\s+/g, ' ').trim();
 
-/** Ключ місяця yyyy-mm з дати таблиці: серійне число Google або текст «dd.mm.yyyy». */
+/** Ключ місяця yyyy-mm з дати таблиці: серійне число Google, ISO-дата зі скрипта або текст «dd.mm.yyyy». */
 export function rowMonth(v) {
   if (typeof v === 'number' && isFinite(v)) {
     const d = new Date(Math.round((v - 25569) * 86400000));
     return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
   }
-  const m = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(String(v || ''));
+  const t = String(v || '');
+  const iso = /^\d{4}-\d{2}-\d{2}T/.test(t) ? new Date(t) : null;
+  if (iso && !isNaN(iso)) {
+    const d = new Date(iso.getTime() + 12 * 3600000);   // північ за Києвом = 22:00 UTC попереднього дня
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+  }
+  const m = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(t);
   return m ? m[3] + '-' + m[2].padStart(2, '0') : null;
 }
 
