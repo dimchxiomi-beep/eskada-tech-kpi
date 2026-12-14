@@ -2,7 +2,9 @@
  * Звіт місяця на пошту відповідальним.
  * Vercel Cron викликає GET 1-го числа (vercel.json) з заголовком Authorization: Bearer CRON_SECRET.
  * Відповідальний може надіслати звіт вручну з сайту (POST з токеном входу).
- * Пошта йде через Resend: змінні RESEND_API_KEY і MAIL_FROM.
+ * Пошта: через Apps Script реєстру (REGISTER_URL + REGISTER_KEY, лист з пошти власника скрипта)
+ * або через Resend (RESEND_API_KEY, MAIL_FROM), якщо він налаштований.
+ * Для щомісячного cron потрібна змінна CRON_SECRET у Vercel.
  */
 import { verify, body, adminEmails } from './_lib/auth.js';
 import { loadData, loadMark, saveMark } from './_lib/store.js';
@@ -45,19 +47,42 @@ ${people}
 </div>`;
 }
 
+/** Надсилає звіт і повертає, кому він реально пішов. */
 async function send(d, to) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error('Не налаштовано пошту: бракує RESEND_API_KEY у Vercel');
   const site = 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || 'eskada-tech-kpi.vercel.app');
-  const r = await fetch('https://api.resend.com/emails', {
+  const subject = 'Дашборд техвідділу: підсумок, ' + d.period.month;
+  const body = html(d, site);
+  const key = process.env.RESEND_API_KEY;
+  if (key) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM || 'Дашборд техвідділу <onboarding@resend.dev>',
+        to, subject, html: body
+      })
+    });
+    if (!r.ok) throw new Error('Resend: ' + r.status + ' ' + (await r.text()).slice(0, 300));
+    return to;
+  }
+  if (process.env.REGISTER_URL) return sendViaScript(to, subject, body);
+  throw new Error('Не налаштовано пошту: бракує REGISTER_URL або RESEND_API_KEY у Vercel');
+}
+
+/** Пошта через той самий Apps Script, що віддає реєстр: лист іде з пошти власника скрипта, лише на дозволені в ньому адреси. */
+async function sendViaScript(to, subject, html) {
+  const r = await fetch(process.env.REGISTER_URL, {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: process.env.MAIL_FROM || 'Дашборд техвідділу <onboarding@resend.dev>',
-      to, subject: 'Дашборд техвідділу: підсумок, ' + d.period.month, html: html(d, site)
-    })
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'mail', key: process.env.REGISTER_KEY || '', to, subject, html }),
+    redirect: 'follow'
   });
-  if (!r.ok) throw new Error('Resend: ' + r.status + ' ' + (await r.text()).slice(0, 300));
+  const t = await r.text();
+  let j;
+  try { j = JSON.parse(t); } catch { throw new Error('Скрипт пошти не відповів (' + r.status + '). Можливо, у скрипті ще немає doPost.'); }
+  if (j.error === 'forbidden') throw new Error('Скрипт пошти не прийняв пароль (REGISTER_KEY має збігатися з KEY у скрипті)');
+  if (j.error) throw new Error('Скрипт пошти: ' + j.error);
+  return j.to || to;
 }
 
 export default async function handler(req, res) {
@@ -70,8 +95,8 @@ export default async function handler(req, res) {
       if (!a.canUpload) return res.status(403).json({ error: 'Надсилати звіт можуть лише відповідальні.' });
       const d = await withQuality(await loadData());
       if (!d) return res.status(400).json({ error: 'Даних ще немає' });
-      await send(d, to);
-      return res.status(200).json({ ok: true, to });
+      const sent = await send(d, to);
+      return res.status(200).json({ ok: true, to: sent });
     }
     const secret = process.env.CRON_SECRET;
     if (!secret || req.headers.authorization !== 'Bearer ' + secret) return res.status(401).json({ error: 'Не авторизовано' });
@@ -79,9 +104,9 @@ export default async function handler(req, res) {
     const want = prevMonthKey();
     if (!d || monthKey(d) !== want) return res.status(200).json({ skipped: 'немає даних за ' + want });
     if (await loadMark('sent-' + want)) return res.status(200).json({ skipped: 'вже надіслано' });
-    await send(d, to);
-    await saveMark('sent-' + want, { at: new Date().toISOString(), to });
-    return res.status(200).json({ ok: true, month: want, to });
+    const sent = await send(d, to);
+    await saveMark('sent-' + want, { at: new Date().toISOString(), to: sent });
+    return res.status(200).json({ ok: true, month: want, to: sent });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }

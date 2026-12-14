@@ -20,3 +20,17 @@ function doGet(e) {
 function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// Звіт з дашборда на пошту: лист іде з пошти власника скрипта, лише на адреси зі списку MAIL_TO.
+const MAIL_TO = ['d.voitenko@eskada-m.com', 'i.khutorianets@eskada-m.com'];
+
+function doPost(e) {
+  var b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return out({ error: 'bad request' }); }
+  if (b.key !== KEY) return out({ error: 'forbidden' });
+  var to = (b.to || []).map(function (s) { return String(s).toLowerCase().trim(); })
+    .filter(function (s) { return MAIL_TO.indexOf(s) >= 0; });
+  if (!to.length) return out({ error: 'немає дозволених адрес' });
+  MailApp.sendEmail({ to: to.join(','), subject: String(b.subject || 'Дашборд техвідділу'), htmlBody: String(b.html || ''), name: 'Дашборд техвідділу' });
+  return out({ ok: true, to: to });
+}
