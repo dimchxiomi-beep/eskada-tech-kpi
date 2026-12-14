@@ -88,7 +88,7 @@ function html(d, site) {
       ? (x.stars.gold ? '<span style="color:#B45309">★' + x.stars.gold + '</span> ' : '') + (x.stars.silver ? '<span style="color:#64748B">★' + x.stars.silver + '</span>' : '')
       : '';
     return '<tr>' + td(esc(x.name) + (st ? ' <span style="font-size:12px">' + st + '</span>' : ''), { left: true }) +
-      td(fmt(x.hours) + ' год', { color: vyrC(x.pct) }) +
+      td(fmt(x.hours) + ' год' + (has(x.pct) ? ' <span style="font-weight:400">(' + fmt(Math.round(x.pct)) + '%)</span>' : ''), { color: vyrC(x.pct) }) +
       td(has(x.quality) ? fmt(x.quality) + '%' : '—', { color: has(x.quality) ? qC(x.quality) : '' }) +
       td(String(x.closed)) + '</tr>';
   }).join('');
