@@ -80,6 +80,7 @@ ${note ? `<div style="font-size:11px;color:${C.muted};margin-top:2px">${note}</d
 
 function html(d, site) {
   const p = d.period, t = d.team;
+  const normNow = Math.round(p.norm * p.wdDone / p.wdMonth * 10) / 10;
   const td = (c, opt = {}) => `<td style="padding:8px 10px;border-bottom:1px solid ${C.line};text-align:${opt.left ? 'left' : 'right'};${opt.color ? 'color:' + opt.color + ';font-weight:700;' : ''}white-space:nowrap">${c}</td>`;
   const th = (c, left) => `<th style="padding:8px 10px;border-bottom:2px solid ${C.line};text-align:${left ? 'left' : 'right'};font-size:11px;color:${C.muted};font-weight:700;white-space:nowrap">${c}</th>`;
   const people = d.people.map((x) => {
@@ -87,10 +88,9 @@ function html(d, site) {
       ? (x.stars.gold ? '<span style="color:#B45309">★' + x.stars.gold + '</span> ' : '') + (x.stars.silver ? '<span style="color:#64748B">★' + x.stars.silver + '</span>' : '')
       : '';
     return '<tr>' + td(esc(x.name) + (st ? ' <span style="font-size:12px">' + st + '</span>' : ''), { left: true }) +
-      td(fmt(x.pct) + '%', { color: vyrC(x.pct) }) +
-      td(has(x.sla) ? fmt(x.sla) + '%' : '—', { color: has(x.sla) ? slaC(x.sla) : '' }) +
+      td(fmt(x.hours) + ' год', { color: vyrC(x.pct) }) +
       td(has(x.quality) ? fmt(x.quality) + '%' : '—', { color: has(x.quality) ? qC(x.quality) : '' }) +
-      td(x.closed + ' · ' + fmt(x.hours) + ' год') + '</tr>';
+      td(String(x.closed)) + '</tr>';
   }).join('');
   const quality = has(t.quality)
     ? tile('Якість команди', fmt(t.quality) + '%', qC(t.quality), 'поріг 96% → ціль 98%')
@@ -103,17 +103,17 @@ function html(d, site) {
 </div>
 <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:4px"><tr>
 ${tile('Вчасність команди', fmt(t.sla) + '%', slaC(t.sla), 'поріг 55% → ціль 85%')}
-${tile('Виробіток команди', fmt(t.pct) + '%', vyrC(t.pct), 'поріг 85% → ціль 100%')}
+${tile('Виробіток команди', fmt(t.hours) + ' год', vyrC(t.pct), 'норма на сьогодні ' + fmt(normNow) + ' год на людину')}
 ${quality}
-${tile('Закрито задач', String(t.closed), C.ink, fmt(t.hours) + ' год · у роботі ' + t.openN)}
+${tile('Закрито задач', String(t.closed), C.ink, 'у роботі ' + t.openN)}
 </tr></table>
 <div style="background:#fff;border:1px solid ${C.line};border-radius:12px;padding:8px 8px 4px;margin-top:4px">
 <div style="font-size:15px;font-weight:800;padding:6px 10px">По людях</div>
 <table style="width:100%;border-collapse:collapse;font-size:13px">
-<tr>${th('Працівник', true)}${th('Виробіток')}${th('Вчасність')}${th('Якість')}${th('Закрито')}</tr>
+<tr>${th('Працівник', true)}${th('Виробіток')}${th('Якість')}${th('Закрито задач')}</tr>
 ${people}
 </table>
-<div style="font-size:11px;color:${C.muted};padding:8px 10px">★ жовта: замовлення від 300 хв · ★ сіра: від 160 до 299 хв</div>
+<div style="font-size:11px;color:${C.muted};padding:8px 10px">Виробіток: години закритих задач за плановим часом. Колір: зелений — темп на норму місяця, жовтий — від 85%, червоний — нижче.<br>★ жовта: замовлення від 300 хв · ★ сіра: від 160 до 299 хв</div>
 </div>
 <div style="text-align:center;margin:16px 0 4px">
 <a href="${site}" style="display:inline-block;background:${C.accent};color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px">Відкрити дашборд</a>
