@@ -4,7 +4,7 @@
 
   var CLIENT_ID = '';
   var state = { data: null, doneWho: '', workWho: '' };
-  var COLORS = ['#3b7dd8', '#e0883a', '#2f9e6d', '#9a62c4', '#c9a12c', '#d0587e'];
+  var COLORS = ['#6366F1', '#F59E0B', '#10B981', '#8B5CF6', '#0EA5E9', '#EC4899'];
 
   // ---------- дрібні помічники ----------
   var $ = function (id) { return document.getElementById(id); };
@@ -393,7 +393,7 @@
   }
 
   // ---------- щоденний зріз ----------
-  var AGE = [['до 1', 'var(--ok)'], ['до 2', '#8aa83a'], ['до 3', 'var(--warn)'], ['більше 3', 'var(--bad)']];
+  var AGE = [['до 1', 'var(--ok)'], ['до 2', '#84CC16'], ['до 3', 'var(--warn)'], ['більше 3', 'var(--bad)']];
 
   function drawDaily(d) {
     var y = d.daily, all = names(d);
