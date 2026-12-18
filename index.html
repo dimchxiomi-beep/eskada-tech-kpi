@@ -45,6 +45,7 @@ a{color:inherit}
 h1{font-weight:900;font-size:clamp(18px,2.6vw,22px);margin:0;letter-spacing:-.01em;text-wrap:balance;color:var(--ink)}
 .sub{margin:4px 0 0;color:var(--muted);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .num{font-variant-numeric:tabular-nums}
+.upd{margin-top:2px;color:var(--muted2)}
 
 /* ---------- екран входу ---------- */
 .gate{min-height:72vh;display:grid;place-items:center;text-align:center}
@@ -234,6 +235,7 @@ select{font:inherit;font-size:12px;font-weight:600;padding:6px 9px;border:1px so
       <div>
         <h1>Дашборд техвідділу</h1>
         <p class="sub" id="meta">—</p>
+        <p class="sub upd" id="upd" hidden></p>
       </div>
       <div class="who">
         <img id="ava" alt="" hidden>
@@ -416,6 +418,6 @@ b.addEventListener('click',function(e){e.stopPropagation();set(p.hidden);});
 document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target)&&!b.contains(e.target))set(false);});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});})();
 </script>
-<script src="/app.js?v=13" defer></script>
+<script src="/app.js?v=14" defer></script>
 </body>
 </html>

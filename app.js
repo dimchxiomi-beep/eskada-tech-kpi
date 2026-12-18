@@ -224,6 +224,9 @@
     var p = d.period;
     $('meta').textContent = p.month + ', дані до ' + p.to +
       ' · пройшло ' + p.wdDone + ' з ' + p.wdMonth + ' робочих днів · норма ' + fmt(p.norm) + ' год на людину';
+    $('upd').textContent = d.generatedAt ? 'Дані завантажено ' + d.generatedAt + ' (Київ)' +
+      (d.uploadedBy ? ' · ' + String(d.uploadedBy).split('@')[0] : '') : '';
+    $('upd').hidden = !d.generatedAt;
     $('src').textContent = 'Оновлено ' + d.generatedAt + ' · файл: ' + (d.sourceFile || '—') +
       (d.uploadedBy ? ' · завантажив ' + d.uploadedBy : '');
 
